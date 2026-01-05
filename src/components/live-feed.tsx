@@ -33,7 +33,9 @@ export function LiveFeed() {
   const [isExpanded, setIsExpanded] = useState(false);
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [storedActivities, setStoredActivities] = useState<StoredActivity[]>([]);
+  const [storedActivities, setStoredActivities] = useState<StoredActivity[]>(
+    []
+  );
   const [floatingActivities, setFloatingActivities] = useState<Activity[]>([]);
   const { user } = useAuthStore();
   const previousActivityIds = useRef<Set<string>>(new Set());
@@ -63,48 +65,51 @@ export function LiveFeed() {
   const comments = data?.comments || [];
   const reactions = data?.reactions || [];
 
-  const fetchImageData = useCallback(async (unsplashId: string): Promise<UnsplashImage | null> => {
-    try {
-      const response = await fetch(
-        `https://api.unsplash.com/photos/${unsplashId}`,
-        {
-          headers: {
-            Authorization: `Client-ID ${process.env.NEXT_PUBLIC_UNSPLASH_ACCESS_KEY}`,
-          },
-        }
-      );
-      if (response.ok) {
-        const imageData = await response.json();
-        return {
-          id: imageData.id,
-          urls: {
-            raw: imageData.urls.raw,
-            full: imageData.urls.full,
-            regular: imageData.urls.regular,
-            small: imageData.urls.small,
-            thumb: imageData.urls.thumb,
-          },
-          alt_description: imageData.alt_description,
-          description: imageData.description,
-          user: {
-            name: imageData.user.name,
-            username: imageData.user.username,
-            profile_image: {
-              small: imageData.user.profile_image.small,
-              medium: imageData.user.profile_image.medium,
-              large: imageData.user.profile_image.large,
+  const fetchImageData = useCallback(
+    async (unsplashId: string): Promise<UnsplashImage | null> => {
+      try {
+        const response = await fetch(
+          `https://api.unsplash.com/photos/${unsplashId}`,
+          {
+            headers: {
+              Authorization: `Client-ID ${process.env.NEXT_PUBLIC_UNSPLASH_ACCESS_KEY}`,
             },
-          },
-          likes: imageData.likes,
-          width: imageData.width,
-          height: imageData.height,
-        };
+          }
+        );
+        if (response.ok) {
+          const imageData = await response.json();
+          return {
+            id: imageData.id,
+            urls: {
+              raw: imageData.urls.raw,
+              full: imageData.urls.full,
+              regular: imageData.urls.regular,
+              small: imageData.urls.small,
+              thumb: imageData.urls.thumb,
+            },
+            alt_description: imageData.alt_description,
+            description: imageData.description,
+            user: {
+              name: imageData.user.name,
+              username: imageData.user.username,
+              profile_image: {
+                small: imageData.user.profile_image.small,
+                medium: imageData.user.profile_image.medium,
+                large: imageData.user.profile_image.large,
+              },
+            },
+            likes: imageData.likes,
+            width: imageData.width,
+            height: imageData.height,
+          };
+        }
+      } catch (error) {
+        console.error("Failed to fetch image data:", error);
       }
-    } catch (error) {
-      console.error("Failed to fetch image data:", error);
-    }
-    return null;
-  }, []);
+      return null;
+    },
+    []
+  );
 
   useEffect(() => {
     const processActivities = async () => {
@@ -114,7 +119,8 @@ export function LiveFeed() {
           type: "like" as ActivityType,
           timestamp: like.createdAt,
           unsplashImageId: like.unsplashImageId,
-          userName: like.user?.displayName || like.user?.email?.split('@')[0] || "User",
+          userName:
+            like.user?.displayName || like.user?.email?.split("@")[0] || "User",
           userEmail: like.user?.email || "",
           userId: like.user?.id || "",
         })),
@@ -123,7 +129,10 @@ export function LiveFeed() {
           type: "comment" as ActivityType,
           timestamp: comment.createdAt,
           unsplashImageId: comment.unsplashImageId,
-          userName: comment.author?.displayName || comment.author?.email?.split('@')[0] || "User",
+          userName:
+            comment.author?.displayName ||
+            comment.author?.email?.split("@")[0] ||
+            "User",
           userEmail: comment.author?.email || "",
           userId: comment.author?.id || "",
           commentText: comment.text,
@@ -133,7 +142,10 @@ export function LiveFeed() {
           type: "reaction" as ActivityType,
           timestamp: reaction.createdAt,
           unsplashImageId: reaction.unsplashImageId,
-          userName: reaction.user?.displayName || reaction.user?.email?.split('@')[0] || "User",
+          userName:
+            reaction.user?.displayName ||
+            reaction.user?.email?.split("@")[0] ||
+            "User",
           userEmail: reaction.user?.email || "",
           userId: reaction.user?.id || "",
           emoji: reaction.emoji,
@@ -155,11 +167,15 @@ export function LiveFeed() {
       }
 
       if (newActivities.length > 0) {
-        setFloatingActivities((prev) => [...newActivities.slice(0, 3), ...prev].slice(0, 3));
-        
+        setFloatingActivities((prev) =>
+          [...newActivities.slice(0, 3), ...prev].slice(0, 3)
+        );
+
         newActivities.forEach((activity, index) => {
           setTimeout(() => {
-            setFloatingActivities((prev) => prev.filter((a) => a.id !== activity.id));
+            setFloatingActivities((prev) =>
+              prev.filter((a) => a.id !== activity.id)
+            );
           }, 5000 + index * 100);
         });
       }
@@ -178,8 +194,14 @@ export function LiveFeed() {
           };
         })
       );
-
-      setStoredActivities(activitiesWithImages);
+      setStoredActivities(
+        activitiesWithImages.map((activity) => ({
+          ...activity,
+          // If imageData is null, set to undefined to match type
+          imageData:
+            activity.imageData === null ? undefined : activity.imageData,
+        }))
+      );
       previousActivityIds.current = currentActivityIds;
     };
 
@@ -225,10 +247,12 @@ export function LiveFeed() {
     setDialogOpen(true);
   }, []);
 
-  const selectedImage: UnsplashImage | null = useMemo(() => 
-    selectedImageId
-      ? storedActivities.find((a) => a.unsplashImageId === selectedImageId)?.imageData || null
-      : null,
+  const selectedImage: UnsplashImage | null = useMemo(
+    () =>
+      selectedImageId
+        ? storedActivities.find((a) => a.unsplashImageId === selectedImageId)
+            ?.imageData || null
+        : null,
     [selectedImageId, storedActivities]
   );
 
@@ -298,7 +322,9 @@ export function LiveFeed() {
             <div className="bg-gradient-to-r from-purple-600 to-pink-600 p-4 flex items-center justify-between sticky top-0 z-10">
               <div className="flex items-center gap-3">
                 <Activity className="h-6 w-6 text-white" />
-                <h3 className="text-white font-bold text-xl">Live Activity Feed</h3>
+                <h3 className="text-white font-bold text-xl">
+                  Live Activity Feed
+                </h3>
                 <span className="bg-white/20 text-white text-sm px-3 py-1 rounded-full font-semibold">
                   {storedActivities.length}
                 </span>
@@ -317,7 +343,9 @@ export function LiveFeed() {
               {storedActivities.length === 0 ? (
                 <div className="p-12 text-center">
                   <Activity className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-                  <p className="text-gray-500 text-base font-medium">No activity yet</p>
+                  <p className="text-gray-500 text-base font-medium">
+                    No activity yet
+                  </p>
                   <p className="text-gray-400 text-sm mt-2">
                     Activity from other users will appear here
                   </p>
@@ -349,11 +377,12 @@ export function LiveFeed() {
                           <p className="text-sm text-gray-600 mb-1 font-medium">
                             {getActivityText(activity)}
                           </p>
-                          {activity.type === "comment" && activity.commentText && (
-                            <p className="text-sm text-gray-700 bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl p-3 mt-2 line-clamp-2 italic border border-purple-100">
-                              "{activity.commentText}"
-                            </p>
-                          )}
+                          {activity.type === "comment" &&
+                            activity.commentText && (
+                              <p className="text-sm text-gray-700 bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl p-3 mt-2 line-clamp-2 italic border border-purple-100">
+                                "{activity.commentText}"
+                              </p>
+                            )}
                           <p className="text-xs text-gray-400 mt-2 font-semibold uppercase tracking-wide">
                             {formatTimeAgo(activity.timestamp)}
                           </p>
